@@ -1,0 +1,30 @@
+# TOGT group site — Traefik file provider.
+#
+# Copy this file to the Traefik dynamic directory on the VPS:
+#   sudo cp deploy/traefik/group.yml /docker/traefik/dynamic/group.yml
+#
+# Traefik watches that directory, so no restart is required.
+http:
+  routers:
+    togt-group-web:
+      rule: "Host(`togttrading.com`) || Host(`www.togttrading.com`)"
+      entryPoints:
+        - websecure
+      priority: 10
+      tls:
+        # The apex is proxied by Cloudflare, so HTTP-01 cannot reach Traefik.
+        certResolver: dns-letsencrypt
+      middlewares:
+        - togt-group-www
+      service: togt-group-web
+  services:
+    togt-group-web:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:3002"
+  middlewares:
+    togt-group-www:
+      redirectRegex:
+        regex: '^https://www\.togttrading\.com/(.*)'
+        replacement: "https://togttrading.com/$1"
+        permanent: true

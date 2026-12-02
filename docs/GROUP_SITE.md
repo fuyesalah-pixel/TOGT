@@ -54,20 +54,27 @@ token is exposed.
 
 Prerequisites:
 
-1. DNS: an `A` record for `togttrading.com` and `www.togttrading.com` pointing at the
+1. DNS: proxied `A` records for `togttrading.com` and `www.togttrading.com` at the
    VPS (the same address that serves `travel.togttrading.com`).
-2. Traefik is already running with the `letsencrypt` resolver (it is, for travel).
+2. Traefik is running with the `dns-letsencrypt` resolver. The apex is proxied by
+   Cloudflare, so HTTP-01 cannot reach Traefik; the DNS-01 resolver is used instead.
 3. The travel stack is up, so the external network exists.
 
 From the repo root on the VPS (`/docker/togt-travel`):
 
 ```bash
 git pull
+sudo cp deploy/traefik/group.yml /docker/traefik/dynamic/group.yml
 docker compose -f docker-compose.group.yaml up -d --build
 ```
 
+Traefik watches its dynamic directory, so the route is picked up without a
+restart. The group container is published only on `127.0.0.1:3002`; Traefik
+proxies to it. This mirrors the travel site because this Traefik instance uses
+the host network and cannot resolve container IPs directly.
+
 That command touches **only** the umbrella site. It joins the existing external
-Traefik network and talks to the existing `togt-api` container by its DNS name.
+network and talks to the existing `togt-api` container by its DNS name.
 
 ### Network name
 
@@ -157,6 +164,8 @@ editor's development baseline. To use a different port, start it with
 |---|---|---|
 | Site shows bundled defaults only | API unreachable from the container | `docker exec togt-group-web-prod wget -qO- http://togt-api:3001/api/group-site/public` |
 | 404 from `/api/group-site/public` | API not redeployed with `GroupSiteModule` | Rebuild/restart `togt-api` |
+| `404 page not found` from the apex | Traefik route not loaded, or port 3002 not published | Confirm `deploy/traefik/group.yml` is in `/docker/traefik/dynamic`, `docker compose -f docker-compose.group.yaml ps` shows `127.0.0.1:3002`, then `curl -sI http://127.0.0.1:3002` from the host |
+| TLS certificate error | DNS-01 challenge failed or DNS not proxied | Check Traefik logs for ACME errors and `/letsencrypt/acme-dns.json` |
 | Admin tab says "Could not reach the umbrella site" | `https://togttrading.com` not live yet, or `/api/content` blocked | Open `/api/content` directly; check DNS/Traefik |
 | Inquiry returns 502 | API or `GroupInquiry` table missing | Check API logs and migration status |
 | Changes not visible immediately | ISR window | Wait ~30 s, then hard-refresh |
