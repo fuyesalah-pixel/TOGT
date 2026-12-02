@@ -1,0 +1,56 @@
+# TOGT Trading PLC — umbrella site (togttrading.com)
+#
+# This file is SEPARATE from docker-compose.yaml on purpose: the travel stack
+# (travel.togttrading.com) keeps its own deploy path and is never touched by
+# umbrella-site deploys. This stack joins the existing Traefik network.
+#
+# Deploy from the repo root on the VPS:
+#   docker compose -f docker-compose.group.yaml up -d --build
+#
+# The existing network name defaults to the travel project's network. Override
+# with TOGT_NETWORK if your compose project directory is not `togt-travel`.
+
+services:
+  togt-group-web:
+    build:
+      context: ./togt-group-web
+      args:
+        NEXT_PUBLIC_SITE_URL: https://togttrading.com
+    image: ghcr.io/fuyesalah-pixel/togt-group-web:latest
+    container_name: togt-group-web-prod
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      # Internal Docker DNS name of the existing NestJS API.
+      GROUP_API_URL: http://togt-api:3001
+      NEXT_PUBLIC_SITE_URL: https://togttrading.com
+    networks:
+      - togt-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TOGT_NETWORK:-togt-travel_togt-network}"
+      # Apex + www
+      - "traefik.http.routers.togt-group-web.rule=Host(`togttrading.com`) || Host(`www.togttrading.com`)"
+      - "traefik.http.routers.togt-group-web.entrypoints=websecure"
+      - "traefik.http.routers.togt-group-web.tls=true"
+      - "traefik.http.routers.togt-group-web.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.togt-group-web.priority=10"
+      - "traefik.http.routers.togt-group-web.middlewares=togt-group-www@docker"
+      - "traefik.http.services.togt-group-web.loadbalancer.server.port=3000"
+      # Permanent www -> apex redirect (apex URLs don't match the regex).
+      - "traefik.http.middlewares.togt-group-www.redirectregex.regex=^https://www\\.togttrading\\.com/(.*)"
+      - "traefik.http.middlewares.togt-group-www.redirectregex.replacement=https://togttrading.com/$$1"
+      - "traefik.http.middlewares.togt-group-www.redirectregex.permanent=true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  togt-network:
+    external: true
+    name: ${TOGT_NETWORK:-togt-travel_togt-network}

@@ -23,6 +23,7 @@ import { CallTrackerTab } from "@/components/dashboard/shared/call-tracker-tab";
 import { GalleryTab } from "@/components/dashboard/shared/gallery-tab";
 import { BackupsTab } from "@/components/dashboard/shared/backups-tab";
 import { SiteControlTab } from "@/components/dashboard/admin/site-control-tab";
+import { GroupSiteTab } from "@/components/dashboard/admin/group-site-tab";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -39,6 +40,7 @@ const TABS = [
   { id: "bulk", label: "Bulk Messaging" },
   { id: "backups", label: "Backups" },
   { id: "site-control", label: "Site Control" },
+  { id: "group-site", label: "Group Site" },
   { id: "about", label: "About Section" },
   { id: "settings", label: "Settings" },
 ];
@@ -80,6 +82,7 @@ export default function AdminDashboardPage() {
       )}
       {tab === "backups" && <BackupsTab />}
       {tab === "site-control" && <SiteControlTab />}
+      {tab === "group-site" && <GroupSiteTab />}
       {tab === "bulk" && <BulkMessagingTab />}
       {tab === "about" && <AboutControlTab />}
       {tab === "settings" && <SettingsTab />}

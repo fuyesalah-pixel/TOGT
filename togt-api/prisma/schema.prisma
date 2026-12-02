@@ -702,3 +702,21 @@ model BackupSchedule {
   retentionDays Int      @default(30)
   updatedAt     DateTime @updatedAt
 }
+
+/// Enquiries submitted through the togtrading.com umbrella site. Kept separate
+/// from travel ServiceRequests so the group inbox stays clean and reportable.
+model GroupInquiry {
+  id        String   @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  company   String?
+  division  String?
+  message   String
+  source    String   @default("togttrading.com")
+  status    String   @default("NEW") // NEW | IN_PROGRESS | CLOSED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+}

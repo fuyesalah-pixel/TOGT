@@ -43,9 +43,11 @@ Style: Aviation-inspired, modern, professional, trustworthy.
 TOGT web app/
 ├── togt-web/          # Next.js 14 frontend (public site + dashboards)
 ├── togt-api/           # NestJS backend (REST API, Prisma, BullMQ)
+├── togt-group-web/     # Umbrella site for togtrading.com (separate deploy)
 ├── togt-mobile/        # React Native (Expo) mobile app
 ├── docs/                # Requirements, DB schema, API spec, project plan
 ├── docker-compose.yaml  # Production stack (API + web + Postgres + Valkey, see DEPLOY.md)
+├── docker-compose.group.yaml # Umbrella site only (see docs/GROUP_SITE.md)
 ├── DEPLOY.md            # Production deploy runbook
 ├── .env.example         # Root-level env vars for docker-compose.yaml
 └── README.md
@@ -102,6 +104,7 @@ See the [`docs/`](./docs) folder for:
 - [`database-schema.md`](./docs/database-schema.md) — entity/table design
 - [`api-endpoints.md`](./docs/api-endpoints.md) — REST API reference
 - [`project-plan.md`](./docs/project-plan.md) — phased build roadmap
+- [`GROUP_SITE.md`](./docs/GROUP_SITE.md) — umbrella `togttrading.com` site: architecture, deploy and admin usage
 
 ## User Roles
 

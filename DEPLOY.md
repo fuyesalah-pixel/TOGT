@@ -16,6 +16,22 @@ docker compose up -d --build
 
 That's it. First build after a pull takes a few minutes (web/Next.js is the long pole).
 
+## Umbrella site (togttrading.com)
+
+The apex domain is a **separate stack** with its own compose file. It joins the same
+Traefik network but never changes the travel containers:
+
+```bash
+cd /docker/togt-travel
+git pull
+docker compose -f docker-compose.group.yaml up -d --build
+```
+
+DNS needs `A` records for `togttrading.com` and `www.togttrading.com`. If the compose
+project directory is not `togt-travel`, set `TOGT_NETWORK=<network-name>`. Unknown
+network names are visible with `docker network ls | grep togt`. Full runbook:
+[docs/GROUP_SITE.md](docs/GROUP_SITE.md).
+
 ## Verify
 
 If a `git pull` touched `docker-compose.yaml` itself, run `docker compose config --quiet` first — it catches YAML/typo errors before an `up` can half-apply them.

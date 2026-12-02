@@ -31,6 +31,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { SystemModule } from './modules/system/system.module';
 import { BackupModule } from './modules/backup/backup.module';
 import { SiteSettingsModule } from './modules/site-settings/site-settings.module';
+import { GroupSiteModule } from './modules/group-site/group-site.module';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { SiteSettingsModule } from './modules/site-settings/site-settings.module
     SystemModule,
     BackupModule,
     SiteSettingsModule,
+    GroupSiteModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
