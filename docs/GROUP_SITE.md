@@ -55,26 +55,56 @@ token is exposed.
 Prerequisites:
 
 1. DNS: proxied `A` records for `togttrading.com` and `www.togttrading.com` at the
-   VPS (the same address that serves `travel.togttrading.com`).
-2. Traefik is running with the `dns-letsencrypt` resolver. The apex is proxied by
-   Cloudflare, so HTTP-01 cannot reach Traefik; the DNS-01 resolver is used instead.
+   VPS (`191.215.39.105`). Delete any `AAAA` records for the apex/www so Cloudflare
+   does not try to reach an IPv6 origin. Leave the `travel` A record and all
+   MX/TXT/verification records untouched.
+2. Traefik is running with the `dns-letsencrypt` resolver (Cloudflare DNS-01).
+   The apex is proxied by Cloudflare, so HTTP-01 cannot reach Traefik.
 3. The travel stack is up, so the external network exists.
 
 From the repo root on the VPS (`/docker/togt-travel`):
 
 ```bash
 git pull
-sudo cp deploy/traefik/group.yml /docker/traefik/dynamic/group.yml
 docker compose -f docker-compose.group.yaml up -d --build
 ```
 
-Traefik watches its dynamic directory, so the route is picked up without a
-restart. The group container is published only on `127.0.0.1:3002`; Traefik
-proxies to it. This mirrors the travel site because this Traefik instance uses
-the host network and cannot resolve container IPs directly.
+Routing is declared by the Docker labels in `docker-compose.group.yaml`; there is
+no file-provider route to copy. The compose file defines two routers on purpose:
+`togt-group-apex` for `togttrading.com`, and `togt-group-www-redirect` for
+`www.togttrading.com` (a combined `Host(apex) || Host(www)` rule only matched the
+second host on this Traefik build). After changing labels, recreate the container
+so Traefik sees the new labels:
+
+```bash
+docker compose -f docker-compose.group.yaml up -d --force-recreate
+```
+
+The group container is published only on `127.0.0.1:3002`; Traefik proxies to it.
+This mirrors the travel site because this Traefik instance uses the host network
+and cannot resolve container IPs directly.
 
 That command touches **only** the umbrella site. It joins the existing external
 network and talks to the existing `togt-api` container by its DNS name.
+
+## Cloudflare DNS and TLS
+
+- `togttrading.com` and `www.togttrading.com` are proxied (orange-cloud) `A`
+  records pointing at `191.215.39.105`. The apex/www `AAAA` records were removed.
+- Cloudflare SSL/TLS mode is **Full** (not Full (strict)). The apex origin still
+  falls back to Traefik's default self-signed certificate; the `www` origin gets
+  the Let's Encrypt DNS-01 certificate. Full mode accepts the origin certificate
+  without validating it, while visitors still receive Cloudflare's trusted edge
+  certificate.
+- Do **not** switch to Full (strict) until the apex origin serves a trusted
+  certificate (Cloudflare Origin CA or a valid Let's Encrypt cert selected for the
+  apex SNI). Otherwise the apex origin handshake will fail.
+- The default Traefik certificate is a 10-year self-signed cert covering
+  `togttrading.com` and `www.togttrading.com`, so the apex fallback does not expire
+  in the near term.
+- The DNS-01 resolver stores its certificates in `/letsencrypt/acme-dns.json` and
+  uses the Cloudflare API token configured as `CF_DNS_API_TOKEN` in the Traefik
+  container. Never print or commit that token.
 
 ### Network name
 
@@ -164,7 +194,7 @@ editor's development baseline. To use a different port, start it with
 |---|---|---|
 | Site shows bundled defaults only | API unreachable from the container | `docker exec togt-group-web-prod wget -qO- http://togt-api:3001/api/group-site/public` |
 | 404 from `/api/group-site/public` | API not redeployed with `GroupSiteModule` | Rebuild/restart `togt-api` |
-| `404 page not found` from the apex | Traefik route not loaded, or port 3002 not published | Confirm `deploy/traefik/group.yml` is in `/docker/traefik/dynamic`, `docker compose -f docker-compose.group.yaml ps` shows `127.0.0.1:3002`, then `curl -sI http://127.0.0.1:3002` from the host |
+| `404 page not found` from the apex | Docker labels not loaded, or port 3002 not published | `docker compose -f docker-compose.group.yaml ps` should show `127.0.0.1:3002`; `curl -sI http://127.0.0.1:3002` from the host; check `docker inspect togt-group-web-prod --format '{{json .Config.Labels}}'` and recreate if labels changed |
 | TLS certificate error | DNS-01 challenge failed or DNS not proxied | Check Traefik logs for ACME errors and `/letsencrypt/acme-dns.json` |
 | Admin tab says "Could not reach the umbrella site" | `https://togttrading.com` not live yet, or `/api/content` blocked | Open `/api/content` directly; check DNS/Traefik |
 | Inquiry returns 502 | API or `GroupInquiry` table missing | Check API logs and migration status |
