@@ -35,7 +35,9 @@ services:
       - "traefik.http.routers.togt-group-web.rule=Host(`togttrading.com`) || Host(`www.togttrading.com`)"
       - "traefik.http.routers.togt-group-web.entrypoints=websecure"
       - "traefik.http.routers.togt-group-web.tls=true"
-      - "traefik.http.routers.togt-group-web.tls.certresolver=letsencrypt"
+      # Cloudflare proxies the apex, so HTTP-01 cannot reach Traefik.
+      # The existing Traefik has a Cloudflare DNS-01 resolver configured.
+      - "traefik.http.routers.togt-group-web.tls.certresolver=dns-letsencrypt"
       - "traefik.http.routers.togt-group-web.priority=10"
       - "traefik.http.routers.togt-group-web.middlewares=togt-group-www@docker"
       - "traefik.http.services.togt-group-web.loadbalancer.server.port=3000"
