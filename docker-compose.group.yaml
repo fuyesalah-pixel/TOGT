@@ -28,9 +28,21 @@ services:
       NEXT_PUBLIC_SITE_URL: https://togttrading.com
     networks:
       - togt-network
-    # Traefik is on the host network in this stack, so it cannot resolve
-    # containers through the Docker network. Publish to loopback and route via
-    # deploy/traefik/group.yml (the same pattern as the travel site).
+    # Same Traefik Docker-provider pattern as travel.togttrading.com.
+    # The apex is proxied by Cloudflare, so use the DNS-01 resolver.
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TOGT_NETWORK:-togt-travel_togt-network}"
+      - "traefik.http.routers.togt-group-web.rule=Host(`togttrading.com`) || Host(`www.togttrading.com`)"
+      - "traefik.http.routers.togt-group-web.entrypoints=websecure"
+      - "traefik.http.routers.togt-group-web.tls=true"
+      - "traefik.http.routers.togt-group-web.tls.certresolver=dns-letsencrypt"
+      - "traefik.http.routers.togt-group-web.priority=10"
+      - "traefik.http.routers.togt-group-web.middlewares=togt-group-www@docker"
+      - "traefik.http.services.togt-group-web.loadbalancer.server.port=3000"
+      - "traefik.http.middlewares.togt-group-www.redirectregex.regex=^https://www\\.togttrading\\.com/(.*)"
+      - "traefik.http.middlewares.togt-group-www.redirectregex.replacement=https://togttrading.com/$$1"
+      - "traefik.http.middlewares.togt-group-www.redirectregex.permanent=true"
     ports:
       - "127.0.0.1:3002:3000"
     healthcheck:
