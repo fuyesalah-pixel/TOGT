@@ -8,12 +8,12 @@ http:
   routers:
     togt-group-web:
       rule: "Host(`togttrading.com`) || Host(`www.togttrading.com`)"
-      entryPoints:
+      entrypoints:
         - websecure
       priority: 10
       tls:
         # The apex is proxied by Cloudflare, so HTTP-01 cannot reach Traefik.
-        certResolver: dns-letsencrypt
+        certresolver: dns-letsencrypt
       middlewares:
         - togt-group-www
       service: togt-group-web
