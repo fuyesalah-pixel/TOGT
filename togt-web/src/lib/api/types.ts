@@ -154,6 +154,12 @@ export interface ProgressHistoryItem {
   createdAt: string;
 }
 
+export interface EmergencyContact {
+  name: string;
+  city?: string;
+  phone: string;
+}
+
 export interface Group {
   id: string;
   name: string;
@@ -165,6 +171,11 @@ export interface Group {
   members: GroupMember[];
   createdAt: string;
   isHidden?: boolean;
+  teamNumber?: string | null;
+  verificationMessage?: string | null;
+  verificationPhones?: string[] | null;
+  verificationEmail?: string | null;
+  emergencyContacts?: EmergencyContact[] | null;
 }
 
 export interface GroupMember {

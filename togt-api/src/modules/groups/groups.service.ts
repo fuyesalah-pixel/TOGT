@@ -50,6 +50,17 @@ export class GroupsService implements OnModuleInit {
     return this.prisma.group.update({ where: { id }, data: { isHidden }, include: groupInclude });
   }
 
+  async findOrCreateByTeam(teamNumber: string, actor: User) {
+    const normalized = String(teamNumber || '').trim().toUpperCase();
+    if (!/^A(100|[1-9][0-9]?)$/.test(normalized)) {
+      throw new NotFoundException('Team not found');
+    }
+    await this.ensureTeamGroup(normalized, actor.id);
+    const group = await this.prisma.group.findUnique({ where: { teamNumber: normalized }, include: groupInclude });
+    if (!group) throw new NotFoundException('Team not found');
+    return group;
+  }
+
   create(dto: CreateGroupDto, user: User) {
     return this.prisma.group.create({
       data: {
@@ -73,6 +84,10 @@ export class GroupsService implements OnModuleInit {
         ...(dto.startDate !== undefined && { startDate: new Date(dto.startDate) }),
         ...(dto.endDate !== undefined && { endDate: new Date(dto.endDate) }),
         ...(dto.status !== undefined && { status: dto.status }),
+        ...(dto.verificationMessage !== undefined && { verificationMessage: dto.verificationMessage }),
+        ...(dto.verificationPhones !== undefined && { verificationPhones: dto.verificationPhones }),
+        ...(dto.verificationEmail !== undefined && { verificationEmail: dto.verificationEmail }),
+        ...(dto.emergencyContacts !== undefined && { emergencyContacts: dto.emergencyContacts as any }),
       },
       include: groupInclude,
     });

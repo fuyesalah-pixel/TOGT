@@ -3,16 +3,19 @@
 import { useEffect, useState } from "react";
 import { Mail, Phone, ShieldCheck, LifeBuoy } from "lucide-react";
 
+type EmergencyContact = { name: string; city?: string; phone: string };
+
 type Verification = {
   name: string;
   fatherName?: string | null;
   teamNumber?: string | null;
   idImageUrl?: string | null;
   contact: { phones: string[]; email: string; message: string };
+  emergencyContacts?: EmergencyContact[];
 };
 
-/** Emergency hotel contacts shown on every verified pilgrim ID (24/7 reception). */
-const emergencyContacts = [
+/** Fallback emergency hotel contacts (used when the group has no custom ones). */
+const defaultEmergencyContacts: EmergencyContact[] = [
   { name: "Usman Bin Affan Hotel", city: "Madinah", phone: "+966 14 815 7717" },
   { name: "Abraj Al Misk Hotel", city: "Makkah", phone: "+966 55 986 7218" },
 ];
@@ -33,6 +36,8 @@ export default function VerifyPage() {
       .catch(() => setError(true));
   }, []);
 
+  const contacts = record?.emergencyContacts?.length ? record.emergencyContacts : defaultEmergencyContacts;
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-blue-50 p-5">
       <section className="w-full max-w-md rounded-3xl border border-togt-blue/10 bg-white p-7 text-center shadow-xl">
@@ -50,11 +55,11 @@ export default function VerifyPage() {
           <div className="mt-6 rounded-2xl border-2 border-togt-orange/40 bg-orange-50 p-4 text-left shadow-sm">
             <p className="flex items-center justify-center gap-2 rounded-lg bg-togt-orange px-3 py-2 text-center text-sm font-bold text-white"><LifeBuoy className="h-4 w-4" />Need Help? Contact Our Team</p>
             <div className="mt-3 space-y-2.5">
-              {emergencyContacts.map((c) => (
-                <a key={c.phone} href={telHref(c.phone)} className="flex items-center justify-between gap-3 rounded-xl bg-white/80 px-3 py-2.5 transition hover:bg-white hover:shadow-sm active:bg-white">
+              {contacts.map((c, i) => (
+                <a key={`${c.phone}-${i}`} href={telHref(c.phone)} className="flex items-center justify-between gap-3 rounded-xl bg-white/80 px-3 py-2.5 transition hover:bg-white hover:shadow-sm active:bg-white">
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold text-togt-navy">{c.name}</span>
-                    <span className="block text-[10px] font-bold uppercase tracking-[.18em] text-togt-blue">{c.city}</span>
+                    {c.city ? <span className="block text-[10px] font-bold uppercase tracking-[.18em] text-togt-blue">{c.city}</span> : null}
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-togt-blue px-2.5 py-1.5 text-xs font-bold text-white"><Phone className="h-3.5 w-3.5" />{c.phone}</span>
                 </a>

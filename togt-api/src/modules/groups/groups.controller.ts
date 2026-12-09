@@ -19,6 +19,12 @@ export class GroupsController {
     return this.groups.findAll(user);
   }
 
+  @Get('by-team/:teamNumber')
+  @Roles(Role.WORKER, Role.ADMIN)
+  findByTeam(@Param('teamNumber') teamNumber: string, @CurrentUser() user: User) {
+    return this.groups.findOrCreateByTeam(teamNumber, user);
+  }
+
   @Post()
   @Roles(Role.WORKER, Role.ADMIN)
   create(@Body() dto: CreateGroupDto, @CurrentUser() user: User) {

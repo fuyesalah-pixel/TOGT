@@ -5,6 +5,10 @@ export function listGroups(): Promise<Group[]> {
   return apiGet<Group[]>("/groups");
 }
 
+export function getGroupByTeam(teamNumber: string): Promise<Group> {
+  return apiGet<Group>(`/groups/by-team/${encodeURIComponent(teamNumber)}`);
+}
+
 export interface CreateGroupPayload {
   name: string;
   packageId?: string;
@@ -16,12 +20,22 @@ export function createGroup(dto: CreateGroupPayload): Promise<Group> {
   return apiPost<Group>("/groups", dto);
 }
 
+export interface EmergencyContactPayload {
+  name: string;
+  city?: string;
+  phone: string;
+}
+
 export interface UpdateGroupPayload {
   name?: string;
   packageId?: string;
   startDate?: string;
   endDate?: string;
   status?: GroupStatus;
+  verificationMessage?: string;
+  verificationPhones?: string[];
+  verificationEmail?: string;
+  emergencyContacts?: EmergencyContactPayload[];
 }
 
 export function updateGroup(id: string, dto: UpdateGroupPayload): Promise<Group> {

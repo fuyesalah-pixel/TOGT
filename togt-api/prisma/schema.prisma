@@ -318,6 +318,12 @@ model Group {
   createdAt       DateTime           @default(now())
   // Call-tracker team number (A1..A100) when auto-created for a team
   teamNumber      String?            @unique
+
+  // Verification screen details (shown when QR code is scanned). When empty, defaults are used.
+  verificationMessage  String?
+  verificationPhones   String[] @default([])
+  verificationEmail    String?
+  emergencyContacts    Json?
 }
 
 model GroupMember {

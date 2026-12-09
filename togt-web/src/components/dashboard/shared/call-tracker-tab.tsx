@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Link2, Phone, Paperclip, Plus, Trash2, IdCard, Download, Printer } from "lucide-react";
+import { Link2, Phone, Paperclip, Plus, Trash2, IdCard, Download, Printer, Settings2 } from "lucide-react";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { AnimatePresence } from "framer-motion";
@@ -28,10 +28,13 @@ import type {
   CallRecord,
   CallRecordHistory,
   CallRecordPayload,
+  EmergencyContact,
+  Group,
   PaymentStatus,
 } from "@/lib/api/types";
 import { CallRecordIdCard } from "./call-record-id-card";
 import { listCallRecords } from "@/lib/api/callRecords";
+import { getGroupByTeam, updateGroup } from "@/lib/api/groups";
 
 const PAGE_SIZE = 20;
 const CURRENCIES = ["ETB", "USD"] as const;
@@ -269,6 +272,18 @@ export function CallTrackerTab({}: { staff?: boolean }) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
 
+  // Team verification / group settings (per team number)
+  const [teamSettingsOpen, setTeamSettingsOpen] = useState(false);
+  const [teamSettingsLoading, setTeamSettingsLoading] = useState(false);
+  const [teamSettingsSaving, setTeamSettingsSaving] = useState(false);
+  const [teamSettingsError, setTeamSettingsError] = useState("");
+  const [teamGroup, setTeamGroup] = useState<Group | null>(null);
+  const [teamName, setTeamName] = useState("");
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [verificationPhones, setVerificationPhones] = useState("");
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([]);
+
   const records = data?.data ?? [];
   const total = data?.total ?? 0;
   const usedTeamNumbers = new Set(usedTeamNumbersQuery.data?.used ?? []);
@@ -298,6 +313,70 @@ export function CallTrackerTab({}: { staff?: boolean }) {
       idImageUrl: record.idImageUrl ?? "",
     });
     setFormError("");
+  };
+
+  const openTeamSettings = async () => {
+    if (!teamFilter) {
+      showToast({ title: "Select a team", message: "Choose a team number first to edit its details." });
+      return;
+    }
+    setTeamSettingsOpen(true);
+    setTeamSettingsLoading(true);
+    setTeamSettingsError("");
+    try {
+      const group = await getGroupByTeam(teamFilter);
+      setTeamGroup(group);
+      setTeamName(group.name || `Team ${teamFilter}`);
+      setVerificationMessage(group.verificationMessage ?? "Please contact us for any information");
+      setVerificationPhones((group.verificationPhones && group.verificationPhones.length ? group.verificationPhones : ["+251 99 797 9741", "+251 99 797 9740"]).join(", "));
+      setVerificationEmail(group.verificationEmail ?? "info@togttrading.com");
+      const contacts = Array.isArray(group.emergencyContacts) && group.emergencyContacts.length
+        ? group.emergencyContacts.map((c) => ({ name: c.name ?? "", city: c.city ?? "", phone: c.phone ?? "" }))
+        : [
+            { name: "Usman Bin Affan Hotel", city: "Madinah", phone: "+966 14 815 7717" },
+            { name: "Abraj Al Misk Hotel", city: "Makkah", phone: "+966 55 986 7218" },
+          ];
+      setEmergencyContacts(contacts);
+    } catch (err) {
+      setTeamSettingsError(err instanceof Error ? err.message : "Failed to load team settings.");
+    } finally {
+      setTeamSettingsLoading(false);
+    }
+  };
+
+  const saveTeamSettings = async () => {
+    if (!teamGroup) return;
+    const name = teamName.trim();
+    if (!name) { setTeamSettingsError("Group name is required."); return; }
+    // Keep the team number visible in the name to avoid confusion.
+    const normalizedTeam = (teamGroup.teamNumber || teamFilter || "").toUpperCase();
+    const nameHasTeam = normalizedTeam && name.toUpperCase().includes(normalizedTeam);
+    const finalName = nameHasTeam ? name : `${normalizedTeam} ${name}`.trim();
+
+    const phones = verificationPhones.split(",").map((p) => p.trim()).filter(Boolean);
+    const contacts = emergencyContacts
+      .map((c) => ({ name: c.name.trim(), city: c.city?.trim() || undefined, phone: c.phone.trim() }))
+      .filter((c) => c.name && c.phone);
+
+    setTeamSettingsSaving(true);
+    setTeamSettingsError("");
+    try {
+      const updated = await updateGroup(teamGroup.id, {
+        name: finalName,
+        verificationMessage: verificationMessage.trim(),
+        verificationPhones: phones,
+        verificationEmail: verificationEmail.trim(),
+        emergencyContacts: contacts,
+      });
+      setTeamGroup(updated);
+      setTeamName(updated.name);
+      showToast({ title: "Team settings saved", message: `Verification details for ${normalizedTeam || "team"} were updated.` });
+      setTeamSettingsOpen(false);
+    } catch (err) {
+      setTeamSettingsError(err instanceof Error ? err.message : "Failed to save team settings.");
+    } finally {
+      setTeamSettingsSaving(false);
+    }
   };
 
   const buildPayload = (): CallRecordPayload | null => {
@@ -566,6 +645,9 @@ export function CallTrackerTab({}: { staff?: boolean }) {
         </select>
         <Button variant="outline" size="sm" disabled={!teamFilter || bulkExporting} onClick={() => void bulkPrint()}>
           {bulkExporting ? "Preparing…" : "Bulk Print"}
+        </Button>
+        <Button variant="outline" size="sm" disabled={!teamFilter} onClick={() => void openTeamSettings()}>
+          <Settings2 className="h-4 w-4" /> Team Settings
         </Button>
       </div>
 
@@ -909,6 +991,70 @@ export function CallTrackerTab({}: { staff?: boolean }) {
         destructive
         isPending={deleteCallRecord.isPending}
       />
+
+      <Dialog open={teamSettingsOpen} onClose={() => setTeamSettingsOpen(false)} title={`Team Settings${teamFilter ? ` · ${teamFilter}` : ""}`} description="Edit the group name and the verification details shown when a QR code is scanned." size="lg">
+        {teamSettingsLoading ? (
+          <div className="space-y-2 py-4">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+              <span className="font-semibold">Team number {teamFilter}</span> is the fixed ID. You can add extra text to the group name for easy recognition (e.g. &quot;{teamFilter} Nov 3 - Nov 13 Umrah&quot;).
+            </div>
+            <div>
+              <Label>Group Name (editable)</Label>
+              <Input value={teamName} onChange={(e) => setTeamName(e.target.value)} className="mt-1" placeholder={`${teamFilter} Nov 3 - Nov 13 Umrah`} />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Label>Verification Message</Label>
+                <Input value={verificationMessage} onChange={(e) => setVerificationMessage(e.target.value)} className="mt-1" placeholder="Please contact us for any information" />
+              </div>
+              <div>
+                <Label>Contact Phones (comma separated)</Label>
+                <Input value={verificationPhones} onChange={(e) => setVerificationPhones(e.target.value)} className="mt-1" placeholder="+251 99 797 9741, +251 99 797 9740" />
+              </div>
+              <div>
+                <Label>Contact Email</Label>
+                <Input value={verificationEmail} onChange={(e) => setVerificationEmail(e.target.value)} className="mt-1" placeholder="info@togttrading.com" />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <Label>Emergency Contacts / Hotels (shown on verification screen)</Label>
+                <Button type="button" variant="outline" size="sm" onClick={() => setEmergencyContacts((prev) => [...prev, { name: "", city: "", phone: "" }])}>
+                  <Plus className="h-3.5 w-3.5" /> Add
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {emergencyContacts.map((contact, index) => (
+                  <div key={index} className="grid grid-cols-1 gap-2 rounded-lg border border-gray-100 p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                    <Input value={contact.name} onChange={(e) => setEmergencyContacts((prev) => prev.map((c, i) => i === index ? { ...c, name: e.target.value } : c))} placeholder="Hotel / contact name" />
+                    <Input value={contact.city ?? ""} onChange={(e) => setEmergencyContacts((prev) => prev.map((c, i) => i === index ? { ...c, city: e.target.value } : c))} placeholder="City (e.g. Makkah)" />
+                    <Input value={contact.phone} onChange={(e) => setEmergencyContacts((prev) => prev.map((c, i) => i === index ? { ...c, phone: e.target.value } : c))} placeholder="Phone number" />
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove contact" onClick={() => setEmergencyContacts((prev) => prev.filter((_, i) => i !== index))}>
+                      <Trash2 className="h-4 w-4 text-red-500" />
+                    </Button>
+                  </div>
+                ))}
+                {emergencyContacts.length === 0 && (
+                  <p className="text-xs text-gray-500">No emergency contacts. Default TOGT contacts will be shown on the verification screen.</p>
+                )}
+              </div>
+            </div>
+
+            {teamSettingsError && <p className="text-sm text-red-600">{teamSettingsError}</p>}
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setTeamSettingsOpen(false)} disabled={teamSettingsSaving}>Cancel</Button>
+              <Button onClick={() => void saveTeamSettings()} disabled={teamSettingsSaving} className="bg-togt-blue text-white hover:bg-togt-blue/90">
+                {teamSettingsSaving ? "Saving…" : "Save Team Settings"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
 
       <Dialog open={!!idCardRecord} onClose={() => setIdCardRecord(null)} title="TOGT ID Card" description="Print or download this vertical identification card." size="md">
         {idCardRecord && (

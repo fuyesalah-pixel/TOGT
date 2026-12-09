@@ -319,13 +319,46 @@ export class CallRecordsService implements OnModuleInit {
       select: { name: true, fatherName: true, teamNumber: true, idImageUrl: true },
     });
     if (!record) throw new NotFoundException('Call record not found');
+
+    const group = await this.prisma.group.findUnique({
+      where: { teamNumber: record.teamNumber },
+      select: {
+        verificationMessage: true,
+        verificationPhones: true,
+        verificationEmail: true,
+        emergencyContacts: true,
+      },
+    });
+
+    const defaultPhones = ['+251 99 797 9741', '+251 99 797 9740'];
+    const defaultEmail = 'info@togttrading.com';
+    const defaultMessage = 'Please contact us for any information';
+    const defaultEmergencyContacts = [
+      { name: 'Usman Bin Affan Hotel', city: 'Madinah', phone: '+966 14 815 7717' },
+      { name: 'Abraj Al Misk Hotel', city: 'Makkah', phone: '+966 55 986 7218' },
+    ];
+
+    const phones = group?.verificationPhones?.filter((p) => String(p).trim())?.length
+      ? group.verificationPhones.filter((p) => String(p).trim())
+      : defaultPhones;
+    const email = group?.verificationEmail?.trim() || defaultEmail;
+    const message = group?.verificationMessage?.trim() || defaultMessage;
+
+    const rawContacts = Array.isArray(group?.emergencyContacts) ? (group!.emergencyContacts as any[]) : [];
+    const emergencyContacts = rawContacts.length
+      ? rawContacts
+          .map((c) => ({
+            name: String(c?.name ?? '').trim(),
+            city: String(c?.city ?? '').trim() || undefined,
+            phone: String(c?.phone ?? '').trim(),
+          }))
+          .filter((c) => c.name && c.phone)
+      : defaultEmergencyContacts;
+
     return {
       ...record,
-      contact: {
-        phones: ['+251 99 797 9741', '+251 99 797 9740'],
-        email: 'info@togttrading.com',
-        message: 'Please contact us for any information',
-      },
+      contact: { phones, email, message },
+      emergencyContacts,
     };
   }
 }
