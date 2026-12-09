@@ -212,7 +212,19 @@
   "Visa": {
     "title": "Visa Processing",
     "body": "Visit, medical, and family visas — we handle documentation, submission, and status tracking from start to finish.",
-    "cta": "Start Visa Application"
+    "cta": "Start Visa Application",
+    "typeVisit": "Visit visas",
+    "typeMedical": "Medical visas",
+    "typeFamily": "Family visas",
+    "tagline": "We handle the paperwork so you can focus on your journey",
+    "statusLabel": "Application tracking",
+    "statusValue": "On track",
+    "step1Title": "Documents verified",
+    "step1Body": "Passport, photo and invitation checked against embassy requirements.",
+    "step2Title": "Submitted & followed up",
+    "step2Body": "Our team files at the embassy and chases every update for you.",
+    "step3Title": "Tracked to approval",
+    "step3Body": "Status updates at every stage, from biometrics to visa in hand."
   },
   "SmartForm": {
     "title": "Smart Form",

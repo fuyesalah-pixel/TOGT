@@ -93,7 +93,19 @@
   "Visa": {
     "title": "Visa Processing",
     "body": "Visit, medical, and family visas — we handle documentation, submission, and status tracking from start to finish.",
-    "cta": "Start Visa Application"
+    "cta": "Start Visa Application",
+    "typeVisit": "Visa daawwannaa",
+    "typeMedical": "Visa fayyaa",
+    "typeFamily": "Visa maatii",
+    "tagline": "Waraqaa hojii nuti hojjenna; ati imala kee irratti xiyyeeffadhu",
+    "statusLabel": "Hordoffii iyyataa",
+    "statusValue": "Adeemsa irra jira",
+    "step1Title": "Sanadni mirkanaa'e",
+    "step1Body": "Paaspoortii, suuraa fi waraqaa affeerraa safartuu embaasii waliin mirkaneessina.",
+    "step2Title": "Dhiyaatee hordofame",
+    "step2Body": "Gareen keenya embaasiitti galmeessa; haaromsa hunda siif hordofa.",
+    "step3Title": "Hanga mirkanaatti hordofa",
+    "step3Body": "Sadarka hunda irratti haala iyyataa beeksisa, biyoomitriikii hanga viisaatti."
   },
   "SmartForm": {
     "title": "Smart Form",
