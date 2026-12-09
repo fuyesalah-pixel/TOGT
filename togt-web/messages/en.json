@@ -387,7 +387,7 @@
     "guideForm": "Fill your form", "guideFormDetail": "Send your travel details securely.",
     "guideSuccess": "Request submitted", "guideSuccessDetail": "Success! TOGT will keep you updated.",
     "featureBook": "Book packages from your phone", "featureTrack": "Track service requests in real time", "featureChat": "Chat with TOGT support", "featureGps": "GPS parent tracking for Umrah", "featureQibla": "Qibla locator and Azan alarm", "featureNotifications": "Instant multilingual notifications",
-    "downloadFor": "Download for", "android": "Android APK", "comingSoon": "Coming soon on", "appStore": "App Store", "version": "Version 1.0.0 · Android 8+ · iOS 13+"
+    "downloadFor": "Download for", "android": "Android APK", "getItOn": "Get it on", "playStore": "Google Play", "comingSoon": "Coming soon on", "appStore": "App Store", "version": "Version 1.0.0 · Android 8+ · iOS 13+"
   },
   "Footer": {
     "rights": "All rights reserved.",

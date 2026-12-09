@@ -383,7 +383,7 @@
     "title": "መተግበሪያችንን ያውርዱ",
     "description": "TOGTን በሄዱበት ሁሉ ይዘው ይሂዱ፤ ፓኬጆችን ያስይዙ፣ ጥያቄዎን ይከታተሉ እና ከድጋፍ ቡድናችን ጋር ይገናኙ።",
     "guideHome": "የTOGT መነሻ", "guideHomeDetail": "በረራዎችን፣ ጉብኝቶችንና የዑምራ ፓኬጆችን ያግኙ።", "guidePackage": "ፓኬጅ ይምረጡ", "guidePackageDetail": "ዝርዝሩን ለማየት በፓኬጅ ካርዱ ላይ ይንኩ።", "guideForm": "ቅጹን ይሙሉ", "guideFormDetail": "የጉዞ መረጃዎን በደህና ይላኩ፣", "guideSuccess": "ጥያቄው ተልኳል", "guideSuccessDetail": "ተሳክቷል! TOGT ወቅታዊ መረጃ ይሰጥዎታል።",
-    "featureBook": "ፓኬጆችን ከስልክዎ ያስይዙ", "featureTrack": "የአገልግሎት ጥያቄዎን በቅጽበት ይከታተሉ", "featureChat": "ከTOGT ድጋፍ ጋር ይወያዩ", "featureGps": "የዑምራ የወላጆች ክትትል", "featureQibla": "የቂብላ አቅጣጫና የአዛን ማንቂያ", "featureNotifications": "ፈጣን ባለብዙ ቋንቋ ማሳወቂያዎች", "downloadFor": "ለዚህ ያውርዱ", "android": "Android APK", "comingSoon": "በቅርቡ በ", "appStore": "App Store", "version": "ስሪት 1.0.0 · Android 8+ · iOS 13+"
+    "featureBook": "ፓኬጆችን ከስልክዎ ያስይዙ", "featureTrack": "የአገልግሎት ጥያቄዎን በቅጽበት ይከታተሉ", "featureChat": "ከTOGT ድጋፍ ጋር ይወያዩ", "featureGps": "የዑምራ የወላጆች ክትትል", "featureQibla": "የቂብላ አቅጣጫና የአዛን ማንቂያ", "featureNotifications": "ፈጣን ባለብዙ ቋንቋ ማሳወቂያዎች", "downloadFor": "ለዚህ ያውርዱ", "android": "Android APK", "getItOn": "ያግኙት በ", "playStore": "Google Play", "comingSoon": "በቅርቡ በ", "appStore": "App Store", "version": "ስሪት 1.0.0 · Android 8+ · iOS 13+"
   },
     "Footer":  {
                    "rights":  "መብቱ በህግ የተጠበቀ ነው።",

@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { Bell, Check, Download, Hand, MapPin, Plane, Smartphone } from "lucide-react";
+import { Bell, Check, Hand, MapPin, Plane, Smartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 /**
@@ -39,7 +39,32 @@ export function DownloadAppSection() {
            <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">{t("title")}</h2>
            <p className="mt-4 max-w-xl text-white/75">{t("description")}</p>
            <ul className="mt-7 grid gap-3 sm:grid-cols-2">{features.map((feature, index) => <motion.li key={feature} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.06 }} className="flex items-center gap-2 text-sm text-white/85"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-togt-orange/20 text-togt-orange"><Check className="h-4 w-4" /></span>{feature}</motion.li>)}</ul>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row"><a href="/downloads/TOGT-Android.apk" download className="inline-flex items-center justify-center gap-3 rounded-xl bg-togt-orange px-5 py-3 font-bold text-white shadow-lg transition hover:scale-105 hover:bg-orange-600"><Download className="h-5 w-5" /><span><small className="block text-left text-xs text-white/75">{t("downloadFor")}</small>{t("android")}</span></a><a href="https://apps.apple.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-3 rounded-xl bg-white px-5 py-3 font-bold text-togt-navy shadow-lg transition hover:scale-105"><span className="text-xl">🍎</span><span><small className="block text-left text-xs text-gray-500">{t("comingSoon")}</small>{t("appStore")}</span></a></div>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a
+                href="https://play.google.com/store/apps/details?id=com.togt.travel&pcampaignid=web_share"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${t("getItOn")} ${t("playStore")}`}
+                className="inline-flex items-center justify-center gap-3 rounded-xl bg-black px-5 py-2.5 text-white shadow-lg ring-1 ring-white/25 transition hover:scale-105 hover:bg-slate-900"
+              >
+                <GooglePlayIcon className="h-8 w-8 shrink-0" />
+                <span className="text-left leading-tight">
+                  <small className="block text-[10px] font-medium uppercase tracking-wide text-white/70">{t("getItOn")}</small>
+                  <span className="block text-lg font-bold">{t("playStore")}</span>
+                </span>
+              </a>
+              <div
+                aria-disabled="true"
+                title={t("comingSoon")}
+                className="inline-flex cursor-not-allowed items-center justify-center gap-3 rounded-xl bg-white px-5 py-2.5 text-togt-navy shadow-lg opacity-90"
+              >
+                <AppleIcon className="h-8 w-8 shrink-0" />
+                <span className="text-left leading-tight">
+                  <small className="block text-[10px] font-medium uppercase tracking-wide text-gray-500">{t("comingSoon")}</small>
+                  <span className="block text-lg font-bold">{t("appStore")}</span>
+                </span>
+              </div>
+            </div>
            <p className="mt-4 text-xs text-white/45">{t("version")}</p>
         </motion.div>
       </div>
@@ -212,6 +237,27 @@ function FormSlide({ title, detail }: { title: string; detail: string }) {
       </div>
       <div className="mt-3 flex h-10 items-center justify-center rounded-xl bg-[#1F67B1] text-[10px] font-extrabold text-white shadow-md">Continue →</div>
     </div>
+  );
+}
+
+/* ── Official store marks (Google Play coloured triangle, Apple logo) ── */
+
+function GooglePlayIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 512 512" aria-hidden="true" focusable="false" className={className}>
+      <path fill="#EA4335" d="M325.3 234.3L104.6 13l280.8 161.2-60.1 60.1z" />
+      <path fill="#FBBC04" d="M47 0C34 6.8 25.3 19.2 25.3 35.3v441.3c0 16.1 8.7 28.5 21.7 35.3l256.6-256L47 0z" />
+      <path fill="#4285F4" d="M472.2 225.6l-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18-14.3 18-46.5-1.2-60.8z" />
+      <path fill="#34A853" d="M104.6 499l280.8-161.2-60.1-60.1L104.6 499z" />
+    </svg>
+  );
+}
+
+function AppleIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} fill="currentColor">
+      <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
+    </svg>
   );
 }
 
