@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Role, User } from '@prisma/client';
 import { ServiceRequestsService } from './service-requests.service';
@@ -28,6 +28,12 @@ export class ServiceRequestsController {
   @Roles(Role.CUSTOMER, Role.WORKER, Role.ADMIN)
   findOne(@Param('id') id: string, @CurrentUser() user: User) {
     return this.serviceRequests.findOne(id, user);
+  }
+
+  @Delete(':id')
+  @Roles(Role.ADMIN)
+  remove(@Param('id') id: string, @CurrentUser() user: User) {
+    return this.serviceRequests.remove(id, user);
   }
 
   @Patch(':id/amount')

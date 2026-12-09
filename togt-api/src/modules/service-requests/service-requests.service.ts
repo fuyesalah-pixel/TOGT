@@ -50,7 +50,73 @@ export class ServiceRequestsService {
       this.prisma.serviceRequest.count({ where }),
     ]);
 
-    return { data, total, page, limit };
+    // Admin dashboard shows a live summary for the active filter.
+    const summary = actor.role === Role.ADMIN ? await this.buildSummary(where) : undefined;
+
+    return { data, total, page, limit, ...(summary ? { summary } : {}) };
+  }
+
+  /**
+   * Aggregates for the admin Progress tab: unique customers, number of
+   * requests and the amount collected/owed per currency for the exact filter
+   * (status + search) that is currently applied.
+   */
+  private async buildSummary(where: Prisma.ServiceRequestWhereInput) {
+    const rows = await this.prisma.serviceRequest.findMany({
+      where,
+      select: { userId: true, amount: true, currency: true },
+    });
+
+    const customerIds = new Set<string>();
+    const totals = new Map<string, { total: number; requests: number }>();
+
+    for (const row of rows) {
+      customerIds.add(row.userId);
+      const currency = row.currency || 'ETB';
+      const entry = totals.get(currency) ?? { total: 0, requests: 0 };
+      entry.total += row.amount ?? 0;
+      entry.requests += 1;
+      totals.set(currency, entry);
+    }
+
+    const byCurrency = Array.from(totals.entries())
+      .map(([currency, value]) => ({ currency, ...value }))
+      .sort((a, b) => b.total - a.total);
+
+    return {
+      customers: customerIds.size,
+      requests: rows.length,
+      currency: 'ETB',
+      totalAmount: byCurrency.find((row) => row.currency === 'ETB')?.total ?? 0,
+      byCurrency,
+    };
+  }
+
+  /** Admin-only hard delete. Progress history and linked reviews are detached
+   *  first so the foreign keys never block the removal. */
+  async remove(id: string, actor: User) {
+    if (actor.role !== Role.ADMIN) throw new ForbiddenException('Only administrators can delete progress records');
+
+    const request = await this.prisma.serviceRequest.findUnique({
+      where: { id },
+      select: { id: true, serviceType: true },
+    });
+    if (!request) throw new NotFoundException('Service request not found');
+
+    await this.prisma.$transaction([
+      this.prisma.review.updateMany({
+        where: { serviceRequestId: id },
+        data: { serviceRequestId: null },
+      }),
+      this.prisma.progressHistory.deleteMany({ where: { serviceRequestId: id } }),
+      this.prisma.serviceRequest.delete({ where: { id } }),
+    ]);
+
+    // Keep other staff dashboards in sync without a refresh.
+    this.gateway.emitToRole('WORKER', 'requestDeleted', { id });
+    this.gateway.emitToRole('ADMIN', 'requestDeleted', { id });
+
+    return { success: true, id };
   }
 
   async create(dto: CreateServiceRequestDto, user: User) {

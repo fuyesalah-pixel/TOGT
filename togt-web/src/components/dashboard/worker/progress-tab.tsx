@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banknote, Info } from "lucide-react";
+import { Banknote, Info, Trash2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RequestStatus, ServiceRequest } from "@/lib/api/types";
-import { useRequestHistory, useServiceRequests, useSetRequestAmount, useUpdateRequestStatus } from "@/hooks/useServiceRequests";
+import { useDeleteServiceRequest, useRequestHistory, useServiceRequests, useSetRequestAmount, useUpdateRequestStatus } from "@/hooks/useServiceRequests";
 import { useChatSocket } from "@/hooks/useChat";
-import { DataTable } from "../shared/data-table";
+import { DataTable, type Column } from "../shared/data-table";
+import { ConfirmDialog } from "../shared/confirm-dialog";
 import { PageHeader } from "../shared/page-header";
 import { Pagination } from "../shared/pagination";
 import { SearchInput } from "../shared/search-input";
@@ -250,12 +251,15 @@ function RequestDetailDialog({
   );
 }
 
-export function ProgressTab() {
+export function ProgressTab({ admin = false }: { admin?: boolean }) {
   useChatSocket();
   const [statusFilter, setStatusFilter] = useState<RequestStatus | "ALL">("ALL");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ServiceRequest | null>(null);
+  const [toDelete, setToDelete] = useState<ServiceRequest | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteRequest = useDeleteServiceRequest();
 
   const { data, isLoading } = useServiceRequests({
     status: statusFilter === "ALL" ? undefined : statusFilter,
@@ -264,11 +268,63 @@ export function ProgressTab() {
     limit: 15,
   });
 
+  const summary = data?.summary;
+  const activeFilterLabel = statusFilter === "ALL" ? "All statuses" : statusFilter.replace(/_/g, " ").toLowerCase();
+  const otherCurrencies = (summary?.byCurrency ?? []).filter((row) => row.currency !== "ETB" && row.total > 0);
+
+  const columns: Column<ServiceRequest>[] = [
+    { key: "user", label: "Customer", render: (r) => <span className="font-semibold">{r.user?.fullName ?? "—"}</span> },
+    { key: "serviceType", label: "Service", render: (r) => r.serviceType.replace(/_/g, " ") },
+    { key: "status", label: "Status", render: (r) => <StatusBadge value={r.status} /> },
+    { key: "payment", label: "Payment", render: (r) => <div><StatusBadge value={r.paymentStatus} />{r.amount ? <p className="mt-1 text-xs text-gray-500">{r.amount.toLocaleString()} {r.currency}</p> : null}</div> },
+    { key: "assignedTo", label: "Assigned to", render: (r) => r.assignedTo?.fullName ?? "—" },
+    { key: "createdAt", label: "Created", render: (r) => new Date(r.createdAt).toLocaleDateString() },
+    { key: "updatedAt", label: "Updated", render: (r) => new Date(r.updatedAt).toLocaleDateString() },
+  ];
+
+  if (admin) {
+    columns.push({
+      key: "delete",
+      label: "Delete",
+      className: "w-16 text-center",
+      render: (r) => (
+        <button
+          type="button"
+          title="Delete progress record"
+          aria-label={`Delete ${r.user?.fullName ?? "request"}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            setDeleteError(null);
+            setToDelete(r);
+          }}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      ),
+    });
+  }
+
+  const handleDelete = async () => {
+    if (!toDelete) return;
+    setDeleteError(null);
+    try {
+      await deleteRequest.mutateAsync(toDelete.id);
+      if (selected?.id === toDelete.id) setSelected(null);
+      if (page > 1 && (data?.data.length ?? 0) <= 1) setPage((current) => Math.max(1, current - 1));
+      setToDelete(null);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "Failed to delete this record");
+    }
+  };
+
   return (
     <div>
       <PageHeader
         title="Progress"
-        description="Track and update service requests — every change is logged"
+        description={admin
+          ? "Track every service request — filter by status to see customers and revenue"
+          : "Track and update service requests — every change is logged"}
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -291,6 +347,37 @@ export function ProgressTab() {
         </div>
       </div>
 
+      {admin && summary && (
+        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-gray-400">
+              <Users className="h-4 w-4 text-togt-blue" />
+              Customers
+            </div>
+            <p className="mt-1 text-2xl font-bold text-togt-navy">{summary.customers.toLocaleString()}</p>
+            <p className="text-xs text-gray-400">
+              {summary.requests.toLocaleString()} request{summary.requests === 1 ? "" : "s"}
+              {search ? ` · matching “${search}”` : ""}
+            </p>
+          </div>
+          <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-gray-400">
+              <Banknote className="h-4 w-4 text-togt-orange" />
+              Total amount
+            </div>
+            <p className="mt-1 text-2xl font-bold text-togt-navy">
+              {summary.totalAmount.toLocaleString()} <span className="text-sm font-semibold text-gray-400">ETB</span>
+            </p>
+            <p className="text-xs text-gray-400">
+              {activeFilterLabel}
+              {otherCurrencies.length > 0
+                ? ` · ${otherCurrencies.map((row) => `${row.total.toLocaleString()} ${row.currency}`).join(" · ")}`
+                : ""}
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="rounded-xl border border-gray-100 bg-white shadow-sm">
         <DataTable<ServiceRequest>
           isLoading={isLoading}
@@ -298,15 +385,7 @@ export function ProgressTab() {
           emptyTitle="No requests"
           emptyDescription="No service requests match this filter."
           onRowClick={setSelected}
-          columns={[
-            { key: "user", label: "Customer", render: (r) => <span className="font-semibold">{r.user?.fullName ?? "—"}</span> },
-            { key: "serviceType", label: "Service", render: (r) => r.serviceType.replace(/_/g, " ") },
-            { key: "status", label: "Status", render: (r) => <StatusBadge value={r.status} /> },
-            { key: "payment", label: "Payment", render: (r) => <div><StatusBadge value={r.paymentStatus} />{r.amount ? <p className="mt-1 text-xs text-gray-500">{r.amount.toLocaleString()} {r.currency}</p> : null}</div> },
-            { key: "assignedTo", label: "Assigned to", render: (r) => r.assignedTo?.fullName ?? "—" },
-            { key: "createdAt", label: "Created", render: (r) => new Date(r.createdAt).toLocaleDateString() },
-            { key: "updatedAt", label: "Updated", render: (r) => new Date(r.updatedAt).toLocaleDateString() },
-          ]}
+          columns={columns}
         />
         {data && (
           <div className="px-3 pb-3">
@@ -320,6 +399,29 @@ export function ProgressTab() {
         open={!!selected}
         onClose={() => setSelected(null)}
       />
+
+      {admin && (
+        <ConfirmDialog
+          open={!!toDelete}
+          onClose={() => {
+            if (deleteRequest.isPending) return;
+            setToDelete(null);
+            setDeleteError(null);
+          }}
+          onConfirm={handleDelete}
+          title="Delete progress record?"
+          description={
+            deleteError
+              ? `Could not delete: ${deleteError}`
+              : toDelete
+                ? `This permanently removes ${toDelete.user?.fullName ?? "this customer"}'s ${toDelete.serviceType.replace(/_/g, " ").toLowerCase()} request and its progress history. This cannot be undone.`
+                : undefined
+          }
+          confirmLabel="Delete"
+          destructive
+          isPending={deleteRequest.isPending}
+        />
+      )}
     </div>
   );
 }

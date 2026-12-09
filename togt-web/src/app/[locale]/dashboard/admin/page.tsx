@@ -10,6 +10,7 @@ import { SettingsTab } from "@/components/dashboard/shared/settings-tab";
 import { Button } from "@/components/ui/button";
 import { OverviewTab } from "@/components/dashboard/worker/overview-tab";
 import { PackagesTab } from "@/components/dashboard/worker/packages-tab";
+import { ProgressTab } from "@/components/dashboard/worker/progress-tab";
 import { UsersAdminTab } from "@/components/dashboard/admin/users-admin-tab";
 import { ReviewsAdminTab } from "@/components/dashboard/admin/reviews-admin-tab";
 import { BulkNotificationDialog } from "@/components/dashboard/admin/bulk-notification-dialog";
@@ -30,6 +31,7 @@ const TABS = [
   { id: "users", label: "Users" },
   { id: "tickets", label: "Tickets" },
   { id: "calls", label: "Call Tracker" },
+  { id: "progress", label: "Progress" },
   { id: "tracking", label: "Tracking" },
   { id: "reports", label: "Reports" },
   { id: "packages", label: "Packages" },
@@ -60,6 +62,7 @@ export default function AdminDashboardPage() {
       {tab === "users" && <UsersAdminTab />}
       {tab === "tickets" && <TicketsTab staff admin />}
       {tab === "calls" && <CallTrackerTab staff />}
+      {tab === "progress" && <ProgressTab admin />}
       {tab === "tracking" && <AdminTrackingTab />}
       {tab === "reports" && <ReportsTab />}
       {tab === "packages" && <PackagesTab />}

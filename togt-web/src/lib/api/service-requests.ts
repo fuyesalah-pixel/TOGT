@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost, apiUpload } from "./client";
+import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from "./client";
 import type {
   ProgressHistoryItem,
   RequestStatus,
@@ -14,11 +14,20 @@ export interface ServiceRequestListParams {
   limit?: number;
 }
 
+export interface ServiceRequestSummary {
+  customers: number;
+  requests: number;
+  currency: string;
+  totalAmount: number;
+  byCurrency: { currency: string; total: number; requests: number }[];
+}
+
 export interface PaginatedServiceRequests {
   data: ServiceRequest[];
   total: number;
   page: number;
   limit: number;
+  summary?: ServiceRequestSummary;
 }
 
 export function listServiceRequests(
@@ -65,6 +74,10 @@ export function setRequestAmount(id: string, amount: number): Promise<ServiceReq
 
 export function getRequestHistory(id: string): Promise<ProgressHistoryItem[]> {
   return apiGet<ProgressHistoryItem[]>(`/service-requests/${id}/history`);
+}
+
+export function deleteServiceRequest(id: string): Promise<{ success: boolean; id: string }> {
+  return apiDelete<{ success: boolean; id: string }>(`/service-requests/${id}`);
 }
 
 export function uploadRequestDocument(id: string, file: File): Promise<ServiceRequest> {

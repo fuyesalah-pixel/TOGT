@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createServiceRequest,
+  deleteServiceRequest,
   getRequestHistory,
   listServiceRequests,
   setRequestAmount,
@@ -56,6 +57,14 @@ export function useSetRequestAmount() {
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
       queryClient.invalidateQueries({ queryKey: ["request-history", variables.id] });
     },
+  });
+}
+
+export function useDeleteServiceRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteServiceRequest(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["service-requests"] }),
   });
 }
 
